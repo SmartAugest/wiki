@@ -1,0 +1,19 @@
+{
+  "name": "wiki",
+  "main": "backend/main.py",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["python_workers"],
+  "assets": {
+    "directory": "./web-dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "wiki",
+    "database_id": "a0843ecc-b8d5-453b-8d92-631b587f4ced",
+    "migrations_dir": "migrations"
+  }],
+}
+

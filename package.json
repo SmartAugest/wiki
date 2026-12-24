@@ -1,0 +1,11 @@
+{
+  "name": "shiye-wiki",
+  "private": true,
+  "scripts": {
+    "build": "uv sync && npm --prefix frontend install && npm --prefix frontend run build",
+    "dev": "uv run pywrangler dev",
+    "deploy": "uv run pywrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
+
