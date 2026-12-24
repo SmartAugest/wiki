@@ -3,6 +3,9 @@
   "main": "backend/main.py",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["python_workers"],
+  "build": {
+    "command": "npm --prefix frontend install && npm --prefix frontend run build"
+  },
   "assets": {
     "directory": "./web-dist",
     "binding": "ASSETS",
