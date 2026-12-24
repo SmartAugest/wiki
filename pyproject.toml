@@ -7,3 +7,8 @@ dependencies = ["fastapi>=0.115,<1"]
 [dependency-groups]
 dev = ["workers-py", "workers-runtime-sdk"]
 
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["backend*"]
+exclude = ["frontend*", "migrations*", "node_modules*"]
+
