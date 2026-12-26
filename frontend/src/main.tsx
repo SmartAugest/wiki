@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import './auth.css'
 
 type Article = { id: string; title: string; category: string; content: string; revision: number; updated_at: string }
 type Summary = Omit<Article, 'content'> & { excerpt: string }
 type Draft = Pick<Article, 'title' | 'category' | 'content'>
+type AuthResult = { authenticated: boolean; username: string | null }
 const blank: Draft = { title: '', category: '', content: '' }
 
 async function api<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch('/api' + path, options)
+  const response = await fetch('/api' + path, { credentials: 'same-origin', ...options })
   if (!response.ok) {
     let message = '请求失败 (' + response.status + ')'
     try { const data = await response.json(); if (typeof data.detail === 'string') message = data.detail } catch {}
@@ -21,6 +23,11 @@ const json = (method: string, body: unknown): RequestInit => ({
 })
 
 function App() {
+  const [user, setUser] = useState<string | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [authName, setAuthName] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
   const [items, setItems] = useState<Summary[]>([])
   const [selected, setSelected] = useState<Article | null>(null)
   const [query, setQuery] = useState('')
@@ -38,6 +45,11 @@ function App() {
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
+    api<AuthResult>('/auth/me').then(data => setUser(data.username))
+      .catch(e => setError(e.message)).finally(() => setAuthLoading(false))
+  }, [])
+  useEffect(() => {
+    if (!user) { setItems([]); setCategories([]); return }
     let active = true
     const params = new URLSearchParams({ q: query, category })
     api<Summary[]>('/articles?' + params).then(data => {
@@ -46,11 +58,28 @@ function App() {
       if (active) setError(e.message)
     })
     return () => { active = false }
-  }, [query, category, refresh])
+  }, [query, category, refresh, user])
   useEffect(() => {
+    if (!user) return
     api<Summary[]>('/articles').then(data => setCategories([...new Set(data.map(d => d.category))].sort()))
       .catch(e => setError(e.message))
-  }, [refresh])
+  }, [refresh, user])
+
+  async function authenticate(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const result = await api<{ username: string }>('/auth/' + authMode,
+        json('POST', { username: authName.trim(), password: authPassword }))
+      setUser(result.username)
+      setAuthPassword('')
+    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  async function logout() {
+    try { await api('/auth/logout', { method: 'POST' }) }
+    finally { setUser(null); setSelected(null); setEditing(null) }
+  }
 
   async function openArticle(id: string) {
     try {
@@ -97,6 +126,25 @@ function App() {
     } catch (e) { setError('导入中断，已导入文章会保留。' + (e as Error).message); setRefresh(n => n + 1) }
   }
 
+  if (authLoading) return <div className="auth-screen"><div className="auth-card muted">正在检查登录状态…</div></div>
+  if (!user) return <div className="auth-screen"><form className="auth-card" onSubmit={authenticate}>
+    <div className="brand auth-brand"><span className="logo">页</span><div>拾页<small>KNOWLEDGE SPACE</small></div></div>
+    <div className="auth-copy"><div className="eyebrow">YOUR PRIVATE KNOWLEDGE SPACE</div>
+      <h1>{authMode === 'login' ? '欢迎回来。' : '创建你的账户。'}</h1>
+      <p>{authMode === 'login' ? '登录后继续整理和保存你的知识。' : '注册后，你的文章将只对你的账户开放。'}</p></div>
+    {error && <div className="notice" role="status">{error}<button type="button" onClick={() => setError('')}>关闭</button></div>}
+    <label>用户名<input required minLength={3} maxLength={50} autoComplete="username" value={authName}
+      onChange={e => setAuthName(e.target.value)} placeholder="3–50 位字母、数字或 . @ + - _" /></label>
+    <label>密码<input required minLength={12} maxLength={128} type="password"
+      autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={authPassword}
+      onChange={e => setAuthPassword(e.target.value)} placeholder="至少 12 个字符" /></label>
+    <button className="primary auth-submit" disabled={busy}>{busy ? '请稍候…' : authMode === 'login' ? '登录' : '创建账户'}</button>
+    <p className="auth-switch">{authMode === 'login' ? '还没有账户？' : '已有账户？'}
+      <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setError('') }}>
+        {authMode === 'login' ? '注册' : '返回登录'}
+      </button></p>
+  </form></div>
+
   return <div className="layout">
     <aside>
       <div className="brand"><span className="logo">页</span><div>拾页<small>KNOWLEDGE SPACE</small></div></div>
@@ -105,11 +153,13 @@ function App() {
       <nav>{['', ...categories].map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => {
         setCategory(c); setSelected(null)
       }}>{c || '全部文章'}</button>)}</nav>
-      <div className="sidefoot"><button onClick={importLocal}>导入本机旧文章</button></div>
+      <div className="sidefoot"><span className="account-label">已登录：{user}</span>
+        <button onClick={importLocal}>导入本机旧文章</button><button onClick={() => void logout()}>退出登录</button></div>
     </aside>
     <main>
       <header><span>我的空间 / <b>{selected ? selected.title : '知识库'}</b></span>
-        <time dateTime={clock.toISOString()}>{clock.toLocaleString('zh-CN', { hour12: false })}</time></header>
+        <div className="header-right"><time dateTime={clock.toISOString()}>{clock.toLocaleString('zh-CN', { hour12: false })}</time>
+          <button className="header-logout" onClick={() => void logout()}>退出</button></div></header>
       {error && <div className="notice" role="status">{error}<button onClick={() => setError('')}>关闭</button></div>}
       {selected ? <article className="reader">
         <div className="actions"><button onClick={() => setSelected(null)}>← 返回列表</button>
