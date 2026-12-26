@@ -1,0 +1,17 @@
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#eff2e9 0,transparent 55%),#fafaf6}
+.auth-card{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:0 18px 55px #3a412012}
+.auth-brand{margin-bottom:34px}
+.auth-copy{margin-bottom:24px}
+.auth-copy h1{font-size:32px;margin:12px 0 8px}
+.auth-copy p,.auth-switch{font-size:13px;color:var(--muted);line-height:1.7}
+.auth-card label{display:grid;gap:6px;font-size:12px;color:var(--muted);margin-bottom:14px}
+.auth-card input{display:block;width:100%;border:1px solid var(--line);background:#fff;padding:12px 14px;border-radius:8px;outline-color:#9eaf95;margin-top:2px}
+.auth-submit{width:100%;margin-top:5px}
+.auth-switch{text-align:center;margin:20px 0 0}
+.auth-switch button{border:0;background:none;color:var(--green);font-weight:600;padding:0 5px}
+.header-right{display:flex;align-items:center;gap:12px}
+.header-logout{border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 12px;font-size:13px}
+.account-label{color:var(--muted);overflow-wrap:anywhere}
+.sidefoot button{width:100%}
+@media(max-width:720px){.header-right{gap:6px}}
+
